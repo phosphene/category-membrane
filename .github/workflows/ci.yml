@@ -1,4 +1,4 @@
-name: Membrane CI Gate
+name: Phosphene DFT Verification Gate
 
 on:
   push:
@@ -12,6 +12,8 @@ jobs:
     steps:
       - name: Checkout category-membrane
         uses: actions/checkout@v4
+        with:
+          path: category-membrane
 
       - name: Checkout exact
         uses: actions/checkout@v4
@@ -25,10 +27,16 @@ jobs:
           repository: phosphene/monoidal
           path: monoidal
 
-      - name: Setup Elan
+      - name: Install elan
         run: |
-          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Verify Lean Toolchain
+        working-directory: category-membrane
+        run: |
+          lean --version
+          lake --version
 
       - name: Build Core Dependencies
         run: |
@@ -36,6 +44,7 @@ jobs:
           cd ../monoidal && lake build Monoidal
 
       - name: Build and Test Membrane via Lean DFT Test Driver
+        working-directory: category-membrane
         run: |
           lake build Membrane
           lake build category-cli
