@@ -35,6 +35,8 @@ jobs:
           cd exact && lake build Exact
           cd ../monoidal && lake build Monoidal
 
-      - name: Run Membrane DFT Verification Gate
+      - name: Build and Test Membrane via Lean DFT Test Driver
         run: |
-          ./scripts/verify.sh
+          lake build Membrane
+          lake build category-cli
+          lake test

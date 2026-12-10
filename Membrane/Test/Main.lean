@@ -1,38 +1,68 @@
+import Plausible
+import Membrane
 import Membrane.Core
-import Membrane.Cli.Protocol
+import Membrane.Test.Audit.Hygiene
+import Membrane.Test.Audit.Axioms
+import Membrane.Test.Audit.ModuleGraph
+import Membrane.Test.Ingress.Basic
+import Membrane.Test.Probe.Basic
+import Membrane.Test.Properties.PlausibleProps
+import Membrane.Test.Snapshots.Flackian
 
-/-!
-# Membrane.Test.Main (Test Driver and Snapshot Suite)
+open Plausible
+open Plausible.Decorations
+open Membrane
+open Membrane.Test.Properties
 
-Tests pure protocol dispatch and LaTeX/JSON ingress roundtrips.
--/
-
-def testHelp : IO Unit := do
-  let (code, out) := Membrane.Cli.handleRequest ["--help"] ""
-  if code != 0 || !out.contains "category-cli" then
-    throw <| IO.userError s!"Help test failed: {out}"
-
-def testLatexIngress : IO Unit := do
-  let sketch := "Consider a micro-dynamics category $\\mathcal{M}$ with objects $m_1, m_2, m_3$:\n" ++
-                "$f : m_1 \\to m_2$\n" ++
-                "$g : m_2 \\to m_3$\n" ++
-                "Tuning natural transformation:\n" ++
-                "$\\eta : F \\Rightarrow G$\n"
-  let (code, report) := Membrane.Cli.handleRequest ["hydrate-latex"] sketch
-  if code != 0 then
-    throw <| IO.userError s!"LaTeX hydration failed: {report}"
-  if !report.contains "PEA-HYDRATE-001-LADDER-SATISFIED" then
-    throw <| IO.userError s!"Expected ladder satisfied diagnostic: {report}"
-  if !report.contains "PEA-HYDRATE-002-LADDER-MISSING-COMP" then
-    throw <| IO.userError s!"Expected missing composition diagnostic: {report}"
-  if !report.contains "PEA-HYDRATE-020-NAT-TRANS-NON-NATURAL" then
-    throw <| IO.userError s!"Expected non-natural diagnostic: {report}"
+private def checkProp (label : String) (p : Prop)
+    (p' : Decorations.DecorationsOf p := by mk_decorations)
+    [Testable p'] : IO Bool := do
+  let res ← Testable.checkIO p' { numInst := 100 }
+  match res with
+  | .success _ =>
+      IO.println s!"  [PASS] {label}"
+      return true
+  | .gaveUp n =>
+      IO.eprintln s!"  [FAIL] {label}: gave up after {n} discarded samples"
+      return false
+  | .failure _ xs _ =>
+      IO.eprintln s!"  [FAIL] {label}: counterexample found: {xs}"
+      return false
 
 def main : IO UInt32 := do
-  IO.println "=== Running category-membrane Test Suite ==="
-  testHelp
-  IO.println "  [PASS] CLI Help Protocol"
-  testLatexIngress
-  IO.println "  [PASS] LaTeX Ingress & Probe Verification"
-  IO.println "=== ALL CATEGORY MEMBRANE TESTS PASSED ==="
+  IO.println "============================================================"
+  IO.println "=== PHOSPHENE CATEGORY MEMBRANE DFT TEST SUITE           ==="
+  IO.println "============================================================"
+
+  IO.println "=== [Layer 1] Source Hygiene & Encoding Audit ==="
+  let hRes ← Membrane.Test.Audit.runAudit
+  if hRes != 0 then return hRes
+
+  IO.println "=== [Layer 2] Module Graph & Core Isolation Audit ==="
+  Membrane.Test.Audit.runModuleGraphAudit
+
+  IO.println "=== [Layer 3] Kernel Axioms Audit (Zero sorryAx) ==="
+  Membrane.Test.Audit.auditMembraneAxioms
+
+  IO.println "=== [Layer 4] Anamorphic Ingress Contract Unit Suite ==="
+  Membrane.Test.Ingress.runIngressTests
+
+  IO.println "=== [Layer 5] Elaboration Probe & Diagnostic Logic Suite ==="
+  Membrane.Test.Probe.runProbeTests
+
+  IO.println "=== [Layer 6] Plausible Property-Based Testing Suite ==="
+  let p1 ← checkProp "prop_empty_arrows_always_single_diag (100 samples)"
+    (∀ (cat : CategorySpec), prop_empty_arrows_always_single_diag cat = true)
+  if !p1 then return 1
+
+  let p2 ← checkProp "prop_empty_arrows_never_missing_comp (100 samples)"
+    (∀ (cat : CategorySpec), prop_empty_arrows_never_missing_comp cat = true)
+  if !p2 then return 1
+
+  IO.println "=== [Layer 7] End-to-End Pure Protocol Snapshot Suite ==="
+  Membrane.Test.Snapshots.runSnapshotTests
+
+  IO.println "============================================================"
+  IO.println "=== ALL CATEGORY MEMBRANE DFT TEST LAYERS PASSED         ==="
+  IO.println "============================================================"
   return 0
