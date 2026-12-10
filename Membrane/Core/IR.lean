@@ -2,10 +2,6 @@ import Membrane.Core.Diagnostic
 
 /-!
 # Membrane.Core.IR (Abstract Categorical Intermediate Representation)
-
-Abstract, wire-format-agnostic IR representing categorical sketches:
-categories, objects, morphisms, functors, natural transformations,
-diagrams, dual covenants, roof/floor spans, and monoidal structures.
 -/
 
 namespace Membrane
@@ -41,7 +37,7 @@ structure NatTransSpec where
   components : List (String × String) := []
   deriving Repr, BEq, Inhabited
 
-/-- Commuting diagram / triangle / square specification. -/
+/-- Commuting diagram specification. -/
 inductive DiagramType where
   | triangle
   | square
@@ -57,7 +53,7 @@ structure DiagramSpec where
   defectSymbol : Option String := none
   deriving Repr, BEq, Inhabited
 
-/-- Dual universal covenant specification (e.g. ker vs coker, or Coim vs Im). -/
+/-- Dual universal covenant specification. -/
 structure DualCovenantSpec where
   name : String
   ambientCategory : String

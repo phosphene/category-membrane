@@ -3,6 +3,7 @@ import Membrane.Adapters.LaTeX.Parser
 import Membrane.Adapters.Json.Parser
 import Membrane.Probe.Elab
 import Membrane.Egress.LaTeXReport
+import Membrane.Egress.JsonReport
 import Membrane.Cli.Protocol
 import Membrane.Verification.Soundness
 
