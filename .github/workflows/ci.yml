@@ -1,0 +1,40 @@
+name: Membrane CI Gate
+
+on:
+  push:
+    branches: [ main, feature/* ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout category-membrane
+        uses: actions/checkout@v4
+
+      - name: Checkout exact
+        uses: actions/checkout@v4
+        with:
+          repository: phosphene/exact
+          path: exact
+
+      - name: Checkout monoidal
+        uses: actions/checkout@v4
+        with:
+          repository: phosphene/monoidal
+          path: monoidal
+
+      - name: Setup Elan
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Build Core Dependencies
+        run: |
+          cd exact && lake build Exact
+          cd ../monoidal && lake build Monoidal
+
+      - name: Run Membrane DFT Verification Gate
+        run: |
+          ./scripts/verify.sh
